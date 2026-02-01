@@ -1,0 +1,114 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openmanus
+  labels:
+    app: openmanus
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: openmanus
+  template:
+    metadata:
+      labels:
+        app: openmanus
+    spec:
+      serviceAccountName: openmanus
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: openmanus
+          image: openmanus:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+              name: http
+          env:
+            - name: PYTHONPATH
+              valueFrom:
+                configMapKeyRef:
+                  name: openmanus-config
+                  key: PYTHONPATH
+            - name: PYTHONUNBUFFERED
+              valueFrom:
+                configMapKeyRef:
+                  name: openmanus-config
+                  key: PYTHONUNBUFFERED
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: openmanus-config
+                  key: LOG_LEVEL
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: openmanus-secrets
+                  key: API_KEY
+            - name: BASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: openmanus-secrets
+                  key: BASE_URL
+          resources:
+            requests:
+              memory: "1Gi"
+              cpu: "500m"
+            limits:
+              memory: "4Gi"
+              cpu: "2"
+          volumeMounts:
+            - name: workspace-volume
+              mountPath: /app/OpenManus/workspace
+            - name: config-volume
+              mountPath: /app/OpenManus/config
+              readOnly: true
+            - name: logs-volume
+              mountPath: /app/OpenManus/logs
+          livenessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import sys; sys.exit(0)"
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import sys; sys.exit(0)"
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: workspace-volume
+          persistentVolumeClaim:
+            claimName: openmanus-workspace-pvc
+        - name: config-volume
+          persistentVolumeClaim:
+            claimName: openmanus-config-pvc
+        - name: logs-volume
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openmanus
+  labels:
+    app: openmanus
+spec:
+  type: ClusterIP
+  ports:
+    - port: 8000
+      targetPort: 8000
+      protocol: TCP
+      name: http
+  selector:
+    app: openmanus

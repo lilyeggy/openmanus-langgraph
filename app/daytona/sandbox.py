@@ -38,7 +38,11 @@ if daytona_config.target:
 else:
     logger.warning("No Daytona target found in environment variables")
 
-daytona = Daytona(daytona_config)
+if config.daytona.daytona_api_key:
+    daytona = Daytona(daytona_config)
+else:
+    daytona = None
+    print("Warning: No Daytona API key provided, Daytona functionality disabled")
 logger.info("Daytona client initialized")
 
 

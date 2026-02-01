@@ -1,0 +1,109 @@
+version: '3.8'
+
+services:
+  openmanus:
+    image: openmanus:latest
+    container_name: openmanus-prod
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONPATH=/app/OpenManus
+      - PYTHONUNBUFFERED=1
+      - API_KEY=${API_KEY:-}
+      - BASE_URL=${BASE_URL:-}
+      - WORKSPACE_DIR=/app/OpenManus/workspace
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    volumes:
+      - openmanus-config:/app/OpenManus/config
+      - openmanus-workspace:/app/OpenManus/workspace
+      - openmanus-logs:/app/OpenManus/logs
+    networks:
+      - openmanus-network
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '0.5'
+          memory: 1G
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; sys.exit(0)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  openmanus-langgraph:
+    image: openmanus:latest
+    container_name: openmanus-langgraph-prod
+    command: python main_langgraph.py
+    restart: always
+    environment:
+      - PYTHONPATH=/app/OpenManus
+      - PYTHONUNBUFFERED=1
+      - API_KEY=${API_KEY:-}
+      - BASE_URL=${BASE_URL:-}
+      - WORKSPACE_DIR=/app/OpenManus/workspace
+    volumes:
+      - openmanus-config:/app/OpenManus/config:ro
+      - openmanus-workspace:/app/OpenManus/workspace
+      - openmanus-logs:/app/OpenManus/logs
+    networks:
+      - openmanus-network
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '0.5'
+          memory: 1G
+
+  openmanus-mcp:
+    image: openmanus:latest
+    container_name: openmanus-mcp-prod
+    command: python run_mcp.py
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      - PYTHONPATH=/app/OpenManus
+      - PYTHONUNBUFFERED=1
+      - API_KEY=${API_KEY:-}
+      - BASE_URL=${BASE_URL:-}
+      - WORKSPACE_DIR=/app/OpenManus/workspace
+      - MCP_PORT=8080
+    volumes:
+      - openmanus-config:/app/OpenManus/config:ro
+      - openmanus-workspace:/app/OpenManus/workspace
+      - openmanus-logs:/app/OpenManus/logs
+    networks:
+      - openmanus-network
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 2G
+
+networks:
+  openmanus-network:
+    driver: overlay
+    attachable: true
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.28.0.0/16
+
+volumes:
+  openmanus-config:
+    driver: local
+  openmanus-workspace:
+    driver: local
+  openmanus-logs:
+    driver: local

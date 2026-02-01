@@ -19,7 +19,16 @@ daytona_config = DaytonaConfig(
     server_url=daytona_settings.daytona_server_url,
     target=daytona_settings.daytona_target,
 )
-daytona = Daytona(daytona_config)
+if config.daytona.daytona_api_key:
+    try:
+        daytona = Daytona(daytona_config)
+        logger.info("Daytona client initialized successfully")
+    except Exception as e:
+        daytona = None
+        logger.warning(f"Could not initialize Daytona client: {e}. Daytona functionality disabled")
+else:
+    daytona = None
+    logger.warning("No Daytona API key provided, Daytona functionality disabled")
 
 
 @dataclass

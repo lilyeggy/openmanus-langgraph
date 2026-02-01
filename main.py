@@ -14,6 +14,7 @@ async def main():
     args = parser.parse_args()
 
     # Create and initialize Manus agent
+    # 初始化Manus agent
     agent = await Manus.create()
     try:
         # Use command line prompt if provided, otherwise ask for input

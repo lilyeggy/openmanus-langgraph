@@ -1,0 +1,113 @@
+version: '3.8'
+
+services:
+  openmanus:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: openmanus-app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONPATH=/app/OpenManus
+      - PYTHONUNBUFFERED=1
+      - API_KEY=${API_KEY:-}
+      - BASE_URL=${BASE_URL:-}
+      - WORKSPACE_DIR=/app/OpenManus/workspace
+    volumes:
+      - ./config:/app/OpenManus/config:ro
+      - ./workspace:/app/OpenManus/workspace
+      - ./logs:/app/OpenManus/logs
+    networks:
+      - openmanus-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; sys.exit(0)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    stdin_open: true
+    tty: true
+
+  openmanus-langgraph:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: openmanus-langgraph
+    command: python main_langgraph.py
+    restart: unless-stopped
+    environment:
+      - PYTHONPATH=/app/OpenManus
+      - PYTHONUNBUFFERED=1
+      - API_KEY=${API_KEY:-}
+      - BASE_URL=${BASE_URL:-}
+      - WORKSPACE_DIR=/app/OpenManus/workspace
+    volumes:
+      - ./config:/app/OpenManus/config:ro
+      - ./workspace:/app/OpenManus/workspace
+      - ./logs:/app/OpenManus/logs
+    networks:
+      - openmanus-network
+    stdin_open: true
+    tty: true
+
+  openmanus-flow:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: openmanus-flow
+    command: python run_flow.py
+    restart: unless-stopped
+    environment:
+      - PYTHONPATH=/app/OpenManus
+      - PYTHONUNBUFFERED=1
+      - API_KEY=${API_KEY:-}
+      - BASE_URL=${BASE_URL:-}
+      - WORKSPACE_DIR=/app/OpenManus/workspace
+    volumes:
+      - ./config:/app/OpenManus/config:ro
+      - ./workspace:/app/OpenManus/workspace
+      - ./logs:/app/OpenManus/logs
+    networks:
+      - openmanus-network
+    stdin_open: true
+    tty: true
+
+  openmanus-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: openmanus-mcp
+    command: python run_mcp.py
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - PYTHONPATH=/app/OpenManus
+      - PYTHONUNBUFFERED=1
+      - API_KEY=${API_KEY:-}
+      - BASE_URL=${BASE_URL:-}
+      - WORKSPACE_DIR=/app/OpenManus/workspace
+      - MCP_PORT=8080
+    volumes:
+      - ./config:/app/OpenManus/config:ro
+      - ./workspace:/app/OpenManus/workspace
+      - ./logs:/app/OpenManus/logs
+    networks:
+      - openmanus-network
+
+networks:
+  openmanus-network:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.28.0.0/16
+
+volumes:
+  workspace:
+    driver: local
+  config:
+    driver: local
+  logs:
+    driver: local

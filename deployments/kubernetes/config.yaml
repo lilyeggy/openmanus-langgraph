@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openmanus-config
+  labels:
+    app: openmanus
+data:
+  PYTHONPATH: "/app/OpenManus"
+  PYTHONUNBUFFERED: "1"
+  LOG_LEVEL: "INFO"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: openmanus-secrets
+type: Opaque
+stringData:
+  API_KEY: "${API_KEY}"
+  BASE_URL: "${BASE_URL}"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: openmanus-workspace-pvc
+  labels:
+    app: openmanus
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: openmanus-config-pvc
+  labels:
+    app: openmanus
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Mi
